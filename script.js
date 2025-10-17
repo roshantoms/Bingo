@@ -1,15 +1,23 @@
+// --- Constants ---
 const GRID_SIZE = 25;
+const SIZE = 5; // 5x5 grid
 const BINGO_LETTERS = ['B', 'I', 'N', 'G', 'O'];
-const size = 5; // Grid dimension
 
+// --- Audio ---
+const clickSound = new Audio('audio/pop.mp3');
+const winMusic = new Audio('audio/win.mp3');
+clickSound.volume = 0.5;
+winMusic.volume = 0.6;
+
+// --- Game State ---
 let gameState = 'HOME'; // HOME, RANDOM_SETUP, RANDOM_PLAYING, ASSEMBLE_SETUP, ASSEMBLE_PLAYING
-let gridNumbers = [];      
+let gridNumbers = [];
 let markedCells = Array(GRID_SIZE).fill(false);
 let bingoStatus = { B: false, I: false, N: false, G: false, O: false };
 let assembleNextNumber = 1;
-let isGamePlaying = false; 
+let isGamePlaying = false;
 
-// DOM Elements
+// --- DOM Elements ---
 const homeScreen = document.getElementById('home-screen');
 const gameScreen = document.getElementById('game-screen');
 const gridContainer = document.getElementById('grid-container');
@@ -20,13 +28,9 @@ const nextNumberDisplay = document.getElementById('next-number-display');
 const gameMessage = document.getElementById('game-message');
 const winModal = document.getElementById('win-modal');
 
-
-// --- Utility Functions ---
-
-/** Generates a shuffled array of numbers from 1 to 25. */
+// --- Utilities ---
 function generateRandomGrid() {
-    const numbers = Array.from({ length: 25 }, (_, i) => i + 1);
-    // Fisher-Yates (Knuth) Shuffle
+    const numbers = Array.from({ length: GRID_SIZE }, (_, i) => i + 1);
     for (let i = numbers.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
@@ -34,17 +38,18 @@ function generateRandomGrid() {
     return numbers;
 }
 
-/** Resets all game-related state variables */
 function resetGameState() {
     markedCells = Array(GRID_SIZE).fill(false);
     bingoStatus = { B: false, I: false, N: false, G: false, O: false };
     isGamePlaying = false;
     assembleNextNumber = 1;
 
-    // UI Reset
     BINGO_LETTERS.forEach(letter => {
-        document.getElementById('letter-' + letter).classList.remove('active');
+        const el = document.getElementById('letter-' + letter);
+        el.classList.remove('active');
+        el.style.color = '';
     });
+
     startBtn.style.display = 'block';
     startBtn.disabled = false;
     gameMessage.style.display = 'none';
@@ -52,15 +57,13 @@ function resetGameState() {
     gridContainer.classList.remove('assemble-mode');
 }
 
-// --- View & Navigation Management ---
-
+// --- Navigation ---
 function goToHome() {
     gameState = 'HOME';
     homeScreen.style.display = 'block';
     gameScreen.style.display = 'none';
     resetGameState();
-    // Clear all event listeners on the grid for safety
-    document.querySelectorAll('.grid-cell').forEach(cell => cell.onclick = null);
+    document.querySelectorAll('.grid-cell').forEach(cell => (cell.onclick = null));
 }
 
 function startGame(mode) {
@@ -72,259 +75,153 @@ function startGame(mode) {
         gameState = 'RANDOM_SETUP';
         gridNumbers = generateRandomGrid();
         startBtn.textContent = 'Start Game';
-        renderGrid(true); // Enable game click listener now
+        renderGrid(true);
     } else if (mode === 'ASSEMBLE') {
         gameState = 'ASSEMBLE_SETUP';
         gridNumbers = Array(GRID_SIZE).fill(null);
         gridContainer.classList.add('assemble-mode');
         startBtn.textContent = 'Fill Grid to Start';
-        startBtn.disabled = true; // Disabled until grid is full
-        
+        startBtn.disabled = true;
         assembleMessage.style.display = 'block';
         updateAssembleMessage();
-        renderGrid(false); // Enable assemble click listener now
+        renderGrid(false);
     }
 }
 
-/** Renders the grid based on the current mode and state. */
+// --- Grid Rendering ---
 function renderGrid(isPlayMode) {
     gridContainer.innerHTML = '';
-    gridNumbers.forEach((number, index) => {
+    gridNumbers.forEach((num, index) => {
         const cell = document.createElement('div');
         cell.classList.add('grid-cell');
         cell.dataset.index = index;
-        cell.textContent = number || '';
-
-        const isEmpty = number === null;
-        if (isEmpty) { cell.classList.add('empty'); } else { cell.classList.remove('empty'); }
-        
-        if (markedCells[index]) { cell.classList.add('marked'); } else { cell.classList.remove('marked'); }
+        cell.textContent = num || '';
+        cell.classList.toggle('empty', num === null);
+        cell.classList.toggle('marked', markedCells[index]);
 
         if (gameState === 'ASSEMBLE_SETUP') {
             cell.onclick = () => handleAssembleClick(index);
-            // Highlight the last placed number
-            if (number === assembleNextNumber - 1 && number !== null) {
-                    cell.classList.add('assemble-next');
-            } else {
-                    cell.classList.remove('assemble-next');
-            }
-            cell.textContent = number === null ? '' : number;
-
+            cell.classList.toggle('assemble-next', num === assembleNextNumber - 1 && num !== null);
         } else if (isPlayMode) {
             cell.onclick = () => handleGameClick(index);
         } else {
             cell.onclick = null;
             cell.style.cursor = 'default';
         }
-        
+
         gridContainer.appendChild(cell);
     });
 }
 
-// --- Assemble Mode Logic ---
-
+// --- Assemble Mode ---
 function updateAssembleMessage() {
-    nextNumberDisplay.textContent = assembleNextNumber <= 25 
-        ? `Next number: ${assembleNextNumber}.` 
+    nextNumberDisplay.textContent = assembleNextNumber <= 25
+        ? `Next number: ${assembleNextNumber}.`
         : 'All numbers placed!';
 }
 
 function handleAssembleClick(index) {
     if (gameState !== 'ASSEMBLE_SETUP') return;
 
-    const cellValue = gridNumbers[index];
-
-    if (cellValue === null) {
-        // Place the next available number
-        if (assembleNextNumber <= 25) {
-            gridNumbers[index] = assembleNextNumber;
-            assembleNextNumber++;
-        }
-    } else {
-        // Erase the number and adjust the next number pointer
-        const removedNum = gridNumbers[index];
+    const val = gridNumbers[index];
+    if (val === null && assembleNextNumber <= 25) {
+        gridNumbers[index] = assembleNextNumber++;
+    } else if (val !== null) {
         gridNumbers[index] = null;
-        // The next number to place is the smallest number that is now missing
-        assembleNextNumber = Math.min(assembleNextNumber, removedNum);
-    }
-    
-    // Check if grid is full
-    const isFull = gridNumbers.every(n => n !== null);
-    if (isFull) {
-        startBtn.disabled = false;
-        startBtn.textContent = 'Start Marking';
-    } else {
-        startBtn.disabled = true;
-        startBtn.textContent = 'Fill Grid to Start';
+        assembleNextNumber = Math.min(assembleNextNumber, val);
     }
 
+    const isFull = gridNumbers.every(n => n !== null);
+    startBtn.disabled = !isFull;
+    startBtn.textContent = isFull ? 'Start Marking' : 'Fill Grid to Start';
     renderGrid(false);
     updateAssembleMessage();
 }
 
-// --- Game Play Logic ---
-
+// --- Game Play ---
 function startPlay() {
-    if (gameState.includes('SETUP')) {
-        // Transition to playing state
-        gameState = gameState.replace('_SETUP', '_PLAYING');
-        isGamePlaying = true;
-        startBtn.style.display = 'none';
-        assembleMessage.style.display = 'none';
-        gameMessage.style.display = 'block';
-        gameMessage.textContent = 'Click numbers to mark them!'; // Ensure message is set
-        gridContainer.classList.remove('assemble-mode');
-
-        // Re-render to ensure only handleGameClick is active and grid is fully set
-        renderGrid(true); 
-    }
+    if (!gameState.includes('SETUP')) return;
+    gameState = gameState.replace('_SETUP', '_PLAYING');
+    isGamePlaying = true;
+    startBtn.style.display = 'none';
+    assembleMessage.style.display = 'none';
+    gameMessage.style.display = 'block';
+    gameMessage.textContent = 'Click numbers to mark them!';
+    gridContainer.classList.remove('assemble-mode');
+    renderGrid(true);
 }
 
 function resetGame() {
-    const currentMode = (gameState.includes('RANDOM') ? 'RANDOM' : 'ASSEMBLE');
-    // Show a temporary message if in the middle of a game
-    if(isGamePlaying) {
-            gameMessage.textContent = 'Resetting...';
-    }
-    setTimeout(() => {
-        startGame(currentMode);
-    }, 300); 
+    const mode = gameState.includes('RANDOM') ? 'RANDOM' : 'ASSEMBLE';
+    if (isGamePlaying) gameMessage.textContent = 'Resetting...';
+    setTimeout(() => startGame(mode), 300);
 }
 
 function handleGameClick(index) {
     if (!isGamePlaying) return;
+    clickSound.currentTime = 0;
+    clickSound.play();
 
-    // Toggle marked status
     markedCells[index] = !markedCells[index];
-    
-    // Update cell visual
-    const cell = gridContainer.children[index];
-    if (markedCells[index]) {
-        cell.classList.add('marked');
-    } else {
-        cell.classList.remove('marked');
-    }
-
+    gridContainer.children[index].classList.toggle('marked', markedCells[index]);
     checkBingo();
 }
 
-/**
- * FIX APPLIED HERE:
- * The logic for determining which BINGO letters are active has been corrected.
- * A letter (B, I, N, G, or O) is active if its corresponding row OR column is complete.
- */
+// --- Bingo Logic ---
 function checkBingo() {
-    // 0-4: Rows, 5-9: Columns, 10-11: Diagonals. Initialized to false.
-    const linesStatus = Array(12).fill(false); 
+    const lines = Array(12).fill(false);
 
-    // --- 1 & 2. Check Rows (0-4) and Columns (5-9) ---
-    for (let i = 0; i < size; i++) {
-        // Row Check (R0=index 0, R4=index 4) -> linesStatus[0] to linesStatus[4]
-        linesStatus[i] = Array.from({ length: size }, (_, j) => i * size + j)
-                                .every(index => markedCells[index]);
-
-        // Column Check (C0=index 5, C4=index 9) -> linesStatus[5] to linesStatus[9]
-        linesStatus[i + 5] = Array.from({ length: size }, (_, j) => j * size + i)
-                                    .every(index => markedCells[index]);
+    // Rows & Columns
+    for (let i = 0; i < SIZE; i++) {
+        lines[i] = Array.from({ length: SIZE }, (_, j) => i * SIZE + j).every(idx => markedCells[idx]);
+        lines[i + SIZE] = Array.from({ length: SIZE }, (_, j) => j * SIZE + i).every(idx => markedCells[idx]);
     }
 
-    // 3. Check Diagonals (10-11)
-    let diag1Marked = true; // Top-Left to Bottom-Right (index 10)
-    let diag2Marked = true; // Top-Right to Bottom-Left (index 11)
-    
-    for (let i = 0; i < size; i++) {
-        // Diag 1: i*size + i
-        if (!markedCells[i * size + i]) { diag1Marked = false; }
-        // Diag 2: i*size + (size - 1 - i)
-        if (!markedCells[i * size + (size - 1 - i)]) { diag2Marked = false; }
+    // Diagonals
+    lines[10] = Array.from({ length: SIZE }, (_, i) => i * SIZE + i).every(idx => markedCells[idx]);
+    lines[11] = Array.from({ length: SIZE }, (_, i) => i * SIZE + (SIZE - 1 - i)).every(idx => markedCells[idx]);
+
+    // Reset borders
+    gridContainer.querySelectorAll('.grid-cell').forEach(c => c.style.border = '2px solid var(--sky-blue-light)');
+
+    // Highlight completed lines
+    for (let i = 0; i < SIZE; i++) {
+        if (lines[i]) for (let j = 0; j < SIZE; j++) gridContainer.children[i * SIZE + j].style.border = '3px solid limegreen';
+        if (lines[i + SIZE]) for (let j = 0; j < SIZE; j++) gridContainer.children[j * SIZE + i].style.border = '3px solid #00c853';
     }
-    linesStatus[10] = diag1Marked;
-    linesStatus[11] = diag2Marked;
-    
-    // --- VISUAL DEBUGGING: Apply border to successful lines ---
-    gridContainer.querySelectorAll('.grid-cell').forEach(cell => {
-        // Reset border before checking for completion
-        cell.style.border = '2px solid var(--sky-blue-light)';
+    if (lines[10]) for (let i = 0; i < SIZE; i++) gridContainer.children[i * SIZE + i].style.border = '3px solid #f9a825';
+    if (lines[11]) for (let i = 0; i < SIZE; i++) gridContainer.children[i * SIZE + (SIZE - 1 - i)].style.border = '3px solid #f9a825';
+
+    // Update BINGO letters
+    const completed = lines.filter(x => x).length;
+    BINGO_LETTERS.forEach(l => {
+        const el = document.getElementById('letter-' + l);
+        el.classList.remove('active');
+        el.style.color = '';
     });
-
-    for (let i = 0; i < size; i++) {
-        if (linesStatus[i]) { // Row i is complete (R0-R4, indices 0-4)
-            for (let j = 0; j < size; j++) {
-                gridContainer.children[i * size + j].style.border = '3px solid limegreen';
-            }
-        }
-        if (linesStatus[i + 5]) { // Column i is complete (C0-C4, indices 5-9)
-            for (let j = 0; j < size; j++) {
-                // Use a darker green for columns to distinguish from rows, though the same border is applied to the cell
-                gridContainer.children[j * size + i].style.border = '3px solid #00c853'; 
-            }
-        }
-    }
-    
-    // Check Diagonals (D1-D2, indices 10-11) - Give them a slightly different color if complete
-    if (linesStatus[10]) { 
-        for (let i = 0; i < size; i++) {
-            gridContainer.children[i * size + i].style.border = '3px solid #f9a825'; // Amber for Diagonals
-        }
-    }
-    if (linesStatus[11]) { 
-        for (let i = 0; i < size; i++) {
-            gridContainer.children[i * size + (size - 1 - i)].style.border = '3px solid #f9a825'; // Amber for Diagonals
-        }
+    for (let i = 0; i < completed && i < BINGO_LETTERS.length; i++) {
+        const el = document.getElementById('letter-' + BINGO_LETTERS[i]);
+        el.classList.add('active');
+        el.style.color = 'red';
     }
 
-
-    // --- FIXED LOGIC FOR BINGO LETTERS (MAPPING) ---
-    // B = Row 0 (linesStatus[0]) OR Col 0 (linesStatus[5])
-    // I = Row 1 (linesStatus[1]) OR Col 1 (linesStatus[6])
-    // ...
-    let isGameWon = true;
-
-    BINGO_LETTERS.forEach((letter, i) => {
-        // Check if the corresponding Row OR Column is complete
-        const shouldBeActive = linesStatus[i] || linesStatus[i + 5];
-
-        const letterElement = document.getElementById('letter-' + letter);
-
-        // Update the status
-        bingoStatus[letter] = shouldBeActive;
-
-        // Apply/Remove the active class
-        if (shouldBeActive) {
-            letterElement.classList.add('active');
-        } else {
-            letterElement.classList.remove('active');
-        }
-
-        // Determine if the game is won (all letters must be active)
-        if (!bingoStatus[letter]) {
-            isGameWon = false;
-        }
-    });
-    
-    // If all letters are active (i.e., all columns/rows corresponding to BINGO are complete)
-    if (isGameWon) {
-        showWinScreen();
-    }
+    if (completed >= 5) showWinScreen();
 }
 
-// --- Win Screen / Modal Logic ---
-
+// --- Win Screen ---
 function showWinScreen() {
     isGamePlaying = false;
-    
-    // Clear existing confetti
+    winMusic.currentTime = 0;
+    winMusic.play();
+
     winModal.querySelectorAll('.confetti-piece').forEach(p => p.remove());
 
-    // Generate Confetti Pieces
     for (let i = 0; i < 70; i++) {
         const piece = document.createElement('div');
         piece.classList.add('confetti-piece');
-        // Scatter pieces across the viewport
         piece.style.left = Math.random() * 100 + 'vw';
         piece.style.width = Math.random() * 5 + 5 + 'px';
         piece.style.height = Math.random() * 10 + 15 + 'px';
-        // Delay animation start slightly
         piece.style.animationDelay = Math.random() * 2 + 's';
         winModal.appendChild(piece);
     }
@@ -334,15 +231,14 @@ function showWinScreen() {
 
 function closeModal() {
     winModal.classList.remove('open');
-    // Remove confetti pieces after animation (cleanup)
+    winMusic.pause();
+    winMusic.currentTime = 0;
+
     setTimeout(() => {
         winModal.querySelectorAll('.confetti-piece').forEach(p => p.remove());
-        goToHome(); // Return to the home screen
-    }, 500); 
+        goToHome();
+    }, 500);
 }
 
-// --- Initialization ---
-
-window.onload = function() {
-    goToHome(); // Start at the home screen
-};
+// --- Initialize ---
+window.onload = () => goToHome();
