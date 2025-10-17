@@ -1,0 +1,317 @@
+/* Custom Font for Game Feel */
+/* Local Fredoka Font Setup */
+@font-face {
+    font-family: 'Fredoka';
+    src: url('fonts/Fredoka-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Fredoka';
+    src: url('fonts/Fredoka-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+}
+
+/* Use the font globally */
+body {
+    font-family: 'Fredoka', sans-serif;
+}
+
+:root {
+    --sky-blue-light: #b3e5fc; /* Lighter blue for gradient */
+    --sky-blue-dark: #03a9f4;  /* Brighter blue for primary actions */
+    --red-glow: #ff4500;       /* Glowing red for marked/active */
+    --cell-size: 60px;
+}
+
+body {
+    font-family: 'Fredoka', sans-serif;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    /* Subtle Sky Blue Gradient Background */
+    background: linear-gradient(135deg, var(--sky-blue-light), var(--sky-blue-dark));
+    color: #333;
+    overflow: hidden;
+    padding: 20px;
+}
+
+.container {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    width: 100%;
+    max-width: 500px;
+    transition: all 0.5s ease-in-out;
+    max-height: 90vh; /* Ensure it fits on smaller screens */
+    overflow-y: auto;
+}
+
+h1 {
+    font-size: 2.5em;
+    color: var(--sky-blue-dark);
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+/* --- Buttons --- */
+.btn-group button, .control-btn {
+    background-color: var(--sky-blue-dark);
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    margin: 10px 5px;
+    border-radius: 12px;
+    font-size: 1.1em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+    box-shadow: 0 4px 0 #0288d1; /* Darker blue shadow */
+    letter-spacing: 0.5px;
+    min-width: 150px;
+    text-transform: uppercase;
+}
+
+.btn-group button:hover, .control-btn:hover {
+    background-color: #0288d1;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #0277b8;
+}
+
+.btn-group button:active, .control-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #0277b8;
+}
+
+.control-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: 0 4px 0 #90a4ae;
+    transform: none;
+    background-color: #b0bec5;
+}
+
+.control-btn.reset {
+    background-color: #f44336;
+    box-shadow: 0 4px 0 #d32f2f;
+    min-width: 100px;
+}
+.control-btn.reset:hover {
+    background-color: #d32f2f;
+    box-shadow: 0 6px 0 #c62828;
+}
+.control-btn.reset:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #c62828;
+}
+
+
+/* --- Game Grid & BINGO Letters --- */
+.bingo-game {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+}
+
+.bingo-letters {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.bingo-letter {
+    font-size: 2.5em;
+    font-weight: 700;
+    margin: 0 5px;
+    color: #aaa;
+    transition: color 0.5s, text-shadow 0.5s;
+}
+
+.bingo-letter.active {
+    color: var(--red-glow);
+    /* Glowing effect for BINGO */
+    text-shadow: 0 0 10px var(--red-glow), 0 0 20px rgba(255, 69, 0, 0.5);
+}
+
+.grid-container {
+    display: grid;
+    grid-template-columns: repeat(5, var(--cell-size));
+    grid-template-rows: repeat(5, var(--cell-size));
+    gap: 5px;
+    padding: 10px;
+    background: #e1f5fe; /* Lighter blue for grid background */
+    border-radius: 10px;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.grid-cell {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #fff;
+    border-radius: 8px;
+    font-size: 1.2em;
+    font-weight: 700;
+    color: #333;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s, transform 0.1s, box-shadow 0.3s, border-color 0.3s;
+    user-select: none;
+    /* Default border color */
+    border: 2px solid var(--sky-blue-light); 
+}
+
+.grid-cell:not(.marked):hover {
+    background-color: #fff3e0;
+    transform: scale(1.03);
+}
+
+.grid-cell.marked {
+    background-color: var(--red-glow);
+    color: white;
+    /* Glowing red for active/marked numbers */
+    box-shadow: 0 0 15px rgba(255, 69, 0, 0.8);
+    border: 2px solid white;
+}
+
+/* Assemble Mode specific styling */
+.grid-cell.empty {
+    font-size: 0.8em;
+    color: #ccc;
+    background-color: #f0f0f0;
+    border: 2px dashed #ccc;
+}
+.grid-cell.empty::after {
+    content: "+";
+    font-size: 2em;
+    opacity: 0.5;
+}
+.grid-cell.assemble-next {
+        border: 3px solid var(--sky-blue-dark);
+        box-shadow: 0 0 10px rgba(3, 169, 244, 0.5);
+}
+.grid-cell:not(.marked).assemble-mode:not(.empty):hover {
+    background-color: #ffccbc; /* Light red hover to indicate removal */
+    transform: scale(1.03);
+}
+
+/* --- Popup/Modal --- */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+    z-index: 1000;
+}
+
+.modal.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+    transform: scale(0.8);
+    transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Pop animation */
+    position: relative; /* For confetti children */
+    z-index: 1010;
+}
+
+.modal.open .modal-content {
+    transform: scale(1);
+}
+
+.confetti-text {
+    font-size: 3em;
+    color: var(--red-glow);
+    margin-bottom: 20px;
+}
+
+/* --- Confetti Simulation (CSS only) */
+.confetti-piece {
+    position: fixed; /* Fixed relative to viewport */
+    width: 10px;
+    height: 20px;
+    background-color: var(--red-glow);
+    animation: confetti-fall 4s ease-in forwards;
+    border-radius: 2px;
+    z-index: 1005;
+}
+.confetti-piece:nth-child(3n+1) { background-color: var(--sky-blue-dark); }
+.confetti-piece:nth-child(3n+2) { background-color: #ffd700; }
+.confetti-piece:nth-child(3n+3) { background-color: #9c27b0; } /* Purple accent */
+
+@keyframes confetti-fall {
+    0% { 
+        transform: translateY(-100vh) rotate(0deg) scale(0.5); 
+        opacity: 0;
+    }
+    5% { 
+        opacity: 1; 
+        transform: translateY(-95vh) rotate(5deg) scale(1);
+    }
+    100% { 
+        transform: translateY(100vh) rotate(720deg) scale(0.5); 
+        opacity: 0.2;
+    }
+}
+
+
+/* --- Responsive Adjustments --- */
+@media (max-width: 600px) {
+    :root {
+        --cell-size: 50px; /* Smaller cells for mobile */
+    }
+
+    .container {
+        padding: 20px;
+        max-width: 95%;
+    }
+
+    h1 {
+        font-size: 2em;
+    }
+
+    .bingo-letter {
+        font-size: 2em;
+    }
+
+    .grid-container {
+        gap: 3px;
+        padding: 5px;
+    }
+
+    .grid-cell {
+        font-size: 1em;
+        border-radius: 6px;
+    }
+
+    .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .btn-group button, .control-btn {
+        min-width: unset;
+        flex-grow: 1;
+        margin: 5px;
+        padding: 10px 15px;
+    }
+}
